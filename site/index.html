@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piyasa Teknik Analiz — Nasdaq, S&amp;P 500, Dow, Altın</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0e13;--panel:#10161e;--panel2:#141c26;--line:#1e2935;--text:#dde4ec;--mut:#7f8c9b;--pos:#2bb673;--neg:#ef5350;--neu:#c9a227;--acc:#4aa3ff;--mono:'IBM Plex Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 'IBM Plex Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .logo{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#1d3a5c,#0f1d2c);display:grid;place-items:center;border:1px solid #27425f}
+.brand h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+.brand p{margin:0;color:var(--mut);font-size:12px}
+.btn{background:var(--acc);color:#04121f;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn.sm{padding:6px 10px;font-size:12.5px}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.link{background:none;border:0;color:var(--acc);text-decoration:underline;cursor:pointer;padding:0}
+#banner{background:#2a2310;border:1px solid #5b4a14;color:#f1d98a;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:12px}
+.demo{display:inline-block;background:#5b4a14;color:#ffe08a;border-radius:4px;padding:0 5px;font:600 10.5px var(--mono);letter-spacing:.4px}
+#inst{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+#inst button{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;transition:border-color .15s}
+#inst button span{font-weight:600}
+#inst button small{font:12px var(--mono);color:var(--mut)}
+#inst button em{font-style:normal}
+#inst button small.ft{font-size:11px;opacity:.85}
+.fut{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;background:var(--panel2);border-radius:8px;padding:7px 9px;margin:10px 0 4px;font-size:12.5px}
+.fut b{font-family:var(--mono)}.fut em{font:12px var(--mono);font-style:normal}.fut small{flex-basis:100%;color:var(--mut);font-size:11px}
+#inst button[aria-selected=true]{border-color:var(--acc);background:#0f1c2a;box-shadow:inset 0 -2px 0 var(--acc)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#tf{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:3px}
+#tf button{background:none;border:0;padding:6px 14px;border-radius:6px;cursor:pointer;color:var(--mut);font-weight:500}
+#tf button[aria-selected=true]{background:var(--panel2);color:var(--text);box-shadow:0 0 0 1px #2a3747}
+#toggles{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#toggles label{display:inline-flex;align-items:center;gap:5px;background:var(--panel);border:1px solid var(--line);padding:4px 9px;border-radius:999px;font-size:12.5px;cursor:pointer;user-select:none}
+#toggles input{accent-color:var(--acc);margin:0}
+#toggles select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:4px 8px;font:inherit;font-size:12.5px}
+#chartwrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 6px 6px;position:relative;scroll-margin-top:10px}
+#legend{position:absolute;left:14px;top:10px;z-index:5;font:11.5px/1.55 var(--mono);color:#c9d3de;pointer-events:none;background:rgba(10,14,19,.7);padding:4px 8px;border-radius:6px;max-width:calc(100% - 90px)}
+#legend span,#legend i{margin-right:8px;font-style:normal;white-space:nowrap}
+#chart{height:440px}
+#rsi{height:130px;border-top:1px solid var(--line);margin-top:4px}
+.rsilabel{position:absolute;left:14px;bottom:112px;font:11px var(--mono);color:#b48cff;z-index:5;pointer-events:none}
+.keys{display:flex;flex-wrap:wrap;gap:12px;padding:8px 8px 2px;font-size:12px;color:var(--mut)}
+.keys span{display:inline-flex;align-items:center;gap:5px}
+.keys i{display:inline-block;width:16px;height:3px;border-radius:2px}
+.keys i.d{background:none!important;border-top:2px dashed}
+.keys i.c{width:6px;height:6px;border-radius:50%}
+#src{font-size:12px;color:var(--mut);padding:6px 8px 0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card>h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);font-weight:600}
+.card h4{margin:12px 0 6px;font-size:12px;color:var(--mut);font-weight:600}
+.kpi{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.kpi small{display:block;color:var(--mut);font-size:11.5px}
+.kpi strong{font:600 24px var(--mono);display:block;margin:2px 0}
+.kpi span{font:13px var(--mono)}
+.badge{border-radius:7px;padding:6px 10px;font-weight:600;font-size:13px;border:1px solid}
+.badge.sm{padding:2px 8px;font-size:11.5px}
+.badge.pos{color:var(--pos);border-color:#1f5c42;background:#0e2a1f}
+.badge.neg{color:var(--neg);border-color:#6a2a2a;background:#2a1213}
+.badge.neu{color:var(--neu);border-color:#5b4a14;background:#221c0b}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.neu{color:var(--neu)}.mut{color:var(--mut)}.small{font-size:11.5px}
+.warn{color:#f5a524;font-style:normal}
+ul{margin:0;padding:0;list-style:none}
+.reasons li{padding:3px 0 3px 18px;position:relative;font-size:13px}
+.reasons li:before{position:absolute;left:0;font:600 12px var(--mono)}
+.reasons .rp:before{content:'▲';color:var(--pos)}.reasons .rn:before{content:'▼';color:var(--neg)}.reasons .rz:before{content:'•';color:var(--mut)}
+.plain li{font-size:13px;padding:3px 0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.t{width:100%;border-collapse:collapse;font-size:12.5px}
+.t th{text-align:left;color:var(--mut);font-weight:500;font-size:11.5px;padding:0 0 6px}
+.t td{padding:5px 0;border-top:1px solid var(--line);font-family:var(--mono)}
+.t td:first-child{font-family:inherit}
+.note{font-size:12px;color:#c9d3de;background:var(--panel2);border-radius:7px;padding:6px 8px;margin:10px 0 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.mini{background:var(--panel2);border-radius:9px;padding:9px 10px;display:flex;flex-direction:column;gap:1px;font-size:12px}
+.mini small{color:var(--mut);font-size:11px}
+.mini strong{font:600 19px var(--mono)}
+.rbar{height:5px;border-radius:3px;margin-top:6px;position:relative;background:linear-gradient(90deg,var(--pos) 0 30%,#2b3644 30% 70%,var(--neg) 70%)}
+.rbar i{position:absolute;top:-3px;width:3px;height:11px;background:#fff;border-radius:2px;transform:translateX(-50%)}
+.lv li{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}
+.lv li:first-child{border-top:0}
+.lv b{font-family:var(--mono)}
+.lv .mut{margin-left:auto;font:11.5px var(--mono)}
+.tag{font:600 10.5px var(--mono);border-radius:4px;padding:1px 5px}
+.tag.res{background:#2a1213;color:var(--neg)}.tag.sup{background:#0e2a1f;color:var(--pos)}
+.pats li{background:var(--panel2);border-radius:9px;padding:9px 10px;margin-bottom:7px;cursor:pointer;border:1px solid transparent;transition:border-color .15s}
+.pats li:hover,.pats li:focus{border-color:#2f4256;outline:none}
+.ph{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.ph .dir{margin-left:auto;font-size:11px}
+.ps{font-size:12px;margin:3px 0}
+.ps.ok{color:#e6e9ee}.ps.maybe{color:#f1d98a}
+.pl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut)}
+.pl b{color:var(--text);font-family:var(--mono)}
+h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);margin:22px 0 10px;font-weight:600}
+.aux{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ah{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.ah small{display:block;color:var(--mut);font-size:11.5px}
+.av{text-align:right}.av strong{display:block;font:600 18px var(--mono)}.av span{font:12px var(--mono)}
+.ac{height:170px;margin:8px -6px 6px}
+.af{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12px}
+.af p{flex-basis:100%;margin:4px 0 0}
+footer{color:var(--mut);font-size:11.5px;margin:22px 0 8px;line-height:1.6}
+#modal{position:fixed;inset:0;background:rgba(3,6,10,.72);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}
+#modal[hidden]{display:none}
+.dlg{background:var(--panel);border:1px solid #2a3747;border-radius:14px;max-width:720px;width:100%;padding:18px}
+.dlg h3{margin:0 0 4px;font-size:16px}
+.dlg .help{font-size:12.5px;color:var(--mut);margin:0 0 12px}
+.dlg .help li{margin:3px 0 3px 16px;list-style:disc}
+.drow{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.dn small{display:block;color:var(--mut);font-size:11.5px}
+.db{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.dp,.dmsg{grid-column:1/-1}
+.dp{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.dp[hidden]{display:none}
+.dp textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px var(--mono)}
+.dmsg{font-size:12px}
+.dlg .x{float:right;background:none;border:0;color:var(--mut);font-size:22px;cursor:pointer;line-height:1}
+#err{background:#2a1213;border:1px solid #6a2a2a;color:#ffb4b4;border-radius:10px;padding:12px;margin:12px 0}
+@media (max-width:1080px){.grid{grid-template-columns:1fr 1fr}}
+@media (max-width:760px){
+  .wrap{padding:10px}
+  #inst{grid-template-columns:1fr 1fr}
+  #chart{height:340px}
+  .grid,.aux{grid-template-columns:1fr}
+  #legend{font-size:10.5px;left:8px;max-width:calc(100% - 70px)}
+  .bar{flex-direction:column;align-items:stretch}
+  #tf{display:grid;grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M2 15l5-5 3 3 7-8" stroke="#4aa3ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="5" r="1.6" fill="#2ee6c5"/></svg></div>
+      <div><h1>Piyasa Teknik Analiz</h1><p>WMA 5/20/50/200 · Parabolik SAR · RSI · Trend · Destek/Direnç · Formasyonlar</p></div>
+    </div>
+    <button class="btn" id="btn-data"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 11V2M4.5 5.5L8 2l3.5 3.5M2 11v3h12v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Veri yükle</button>
+  </header>
+  <div id="err" hidden>Grafik kütüphanesi yüklenemedi. Sayfayı yenilemeyi dene.</div>
+  <div id="banner" hidden></div>
+
+  <nav id="inst" role="tablist" aria-label="Enstrüman"></nav>
+  <div class="bar">
+    <div id="tf" role="tablist" aria-label="Zaman dilimi"></div>
+    <div id="toggles">
+      <label><input type="checkbox" data-k="wma">WMA</label>
+      <label><input type="checkbox" data-k="sar">SAR</label>
+      <label><input type="checkbox" data-k="trend">Trend</label>
+      <label><input type="checkbox" data-k="sr">Destek/Direnç</label>
+      <label><input type="checkbox" data-k="pat">Formasyonlar</label>
+      <select id="sens" aria-label="Formasyon hassasiyeti" title="Formasyon hassasiyeti">
+        <option value="low">Hassasiyet: Düşük</option><option value="mid">Hassasiyet: Orta</option><option value="high">Hassasiyet: Yüksek</option>
+      </select>
+    </div>
+  </div>
+
+  <section id="chartwrap">
+    <div id="legend"></div>
+    <div id="chart"></div>
+    <div id="rsi"></div>
+    <div class="keys">
+      <span><i style="background:#f5c542"></i>WMA 5</span><span><i style="background:#4aa3ff"></i>WMA 20</span><span><i style="background:#c77dff"></i>WMA 50</span><span><i style="background:#ff8a3d"></i>WMA 200</span>
+      <span><i class="c" style="background:#e6e9ee"></i>Parabolik SAR</span>
+      <span><i style="background:#2bb673"></i>Yükselen trend çizgisi</span><span><i style="background:#ef5350"></i>Alçalan trend çizgisi</span>
+      <span><i class="d" style="border-color:#2bb673"></i>Destek</span><span><i class="d" style="border-color:#ef5350"></i>Direnç</span>
+      <span><i style="background:#2ee6c5"></i>Yükseliş formasyonu</span><span><i style="background:#ff5c9a"></i>Düşüş formasyonu</span><span><i style="background:#f5a524"></i>Tuzak</span>
+      <span><i style="background:#b48cff"></i>RSI 14 (30/70)</span>
+    </div>
+    <div id="src"></div>
+  </section>
+
+  <div class="grid">
+    <div class="card"><h3>Trend özeti</h3><div id="p-trend"></div></div>
+    <div class="card"><h3>Göstergeler</h3><div id="p-ind"></div></div>
+    <div class="card"><h3>Destek / Direnç</h3><div id="p-sr"></div></div>
+    <div class="card"><h3>Muhtemel formasyonlar</h3><div id="p-pat"></div></div>
+  </div>
+
+  <h2 class="sec">Yardımcı göstergeler</h2>
+  <div class="aux">
+    <div class="card" id="aux-US10Y"><div class="ah"></div><div class="ac"></div><div class="af"></div></div>
+    <div class="card" id="aux-DXY"><div class="ah"></div><div class="ac"></div><div class="af"></div></div>
+    <div class="card" id="aux-BRENT"><div class="ah"></div><div class="ac"></div><div class="af"></div></div>
+  </div>
+
+  <footer>
+    Formasyonlar, trend ve destek/direnç seviyeleri ATR tabanlı zigzag tepe/dip noktalarından algoritmik olarak tahmin edilir; “Olası” etiketli olanlar henüz teyit edilmemiştir. Hedef seviyeleri klasik ölçüm kuralıyla (formasyon yüksekliği) hesaplanır. Haftalık ve aylık barlar günlük veriden oluşturulur; aylık WMA200 için yaklaşık 17 yıllık günlük veri gerekir. Bu sayfa yatırım tavsiyesi değildir.
+  </footer>
+</div>
+
+<div id="modal" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-label="Veri yükle">
+    <button class="x" id="modal-close" aria-label="Kapat">×</button>
+    <h3>Gerçek veri yükle</h3>
+    <div class="help">
+      <p style="margin:0 0 6px">Sayfada Yahoo Finance’ten alınmış günlük veriler yerleşik olarak var. Daha güncel ya da farklı bir veri kullanmak istersen buradan yükleyebilirsin. Her enstrüman için <b>günlük</b> fiyat CSV’si yeterli — haftalık ve aylık barlar otomatik oluşturulur. Veriler yalnızca bu tarayıcıda saklanır.</p>
+      <ul>
+        <li><b>Investing.com</b> → enstrüman → Geçmiş Veriler → Günlük → tarih aralığı → İndir (Türkçe ve İngilizce biçim desteklenir)</li>
+        <li><b>TradingView</b> → grafik menüsü → “Grafik verilerini dışa aktar”</li>
+        <li>Gerekli sütunlar: Tarih ve Kapanış/Şimdi/Price; Açılış, Yüksek, Düşük varsa mum grafiği çizilir.</li>
+        <li>Önerilen semboller: NDX, SPX, DJI, XAU/USD (ya da GC vadeli), US10Y, DXY, Brent (UKOIL/BRN).</li>
+      </ul>
+    </div>
+    <div id="drows"></div>
+  </div>
+</div>
+
+<script>
+/* Teknik analiz motoru */
+(function (root) {
+'use strict';
+
+function wma(v, n) {
+  const out = new Array(v.length).fill(null);
+  const den = n * (n + 1) / 2;
+  for (let i = n - 1; i < v.length; i++) {
+    let s = 0;
+    for (let j = 0; j < n; j++) s += v[i - j] * (n - j);
+    out[i] = s / den;
+  }
+  return out;
+}
+
+function rsi(c, n = 14) {
+  const out = new Array(c.length).fill(null);
+  if (c.length <= n) return out;
+  let g = 0, l = 0;
+  for (let i = 1; i <= n; i++) { const d = c[i] - c[i - 1]; if (d > 0) g += d; else l -= d; }
+  g /= n; l /= n;
+  out[n] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+  for (let i = n + 1; i < c.length; i++) {
+    const d = c[i] - c[i - 1];
+    g = (g * (n - 1) + Math.max(d, 0)) / n;
+    l = (l * (n - 1) + Math.max(-d, 0)) / n;
+    out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+  }
+  return out;
+}
+
+function atr(b, n = 14) {
+  const tr = b.map((x, i) => i ? Math.max(x.h - x.l, Math.abs(x.h - b[i - 1].c), Math.abs(x.l - b[i - 1].c)) : x.h - x.l);
+  if (b.length < n) { const m = tr.reduce((a, x) => a + x, 0) / Math.max(1, tr.length); return tr.map(() => m || 1e-9); }
+  const out = new Array(b.length);
+  let a = 0;
+  for (let i = 0; i < n; i++) a += tr[i];
+  a /= n;
+  for (let i = 0; i < n; i++) out[i] = a;
+  for (let i = n; i < b.length; i++) { a = (a * (n - 1) + tr[i]) / n; out[i] = a; }
+  return out.map(x => x || 1e-9);
+}
+
+function psar(b, step = 0.02, max = 0.2) {
+  const n = b.length, sarOut = new Array(n).fill(null), dir = new Array(n).fill(0);
+  if (n < 3) return { sar: sarOut, dir };
+  let up = b[1].c >= b[0].c;
+  let sar = up ? Math.min(b[0].l, b[1].l) : Math.max(b[0].h, b[1].h);
+  let ep = up ? Math.max(b[0].h, b[1].h) : Math.min(b[0].l, b[1].l);
+  let af = step;
+  sarOut[1] = sar; dir[1] = up ? 1 : -1;
+  for (let i = 2; i < n; i++) {
+    let s = sar + af * (ep - sar);
+    if (up) {
+      s = Math.min(s, b[i - 1].l, b[i - 2].l);
+      if (b[i].l < s) { up = false; s = ep; ep = b[i].l; af = step; }
+      else if (b[i].h > ep) { ep = b[i].h; af = Math.min(af + step, max); }
+    } else {
+      s = Math.max(s, b[i - 1].h, b[i - 2].h);
+      if (b[i].h > s) { up = true; s = ep; ep = b[i].h; af = step; }
+      else if (b[i].l < ep) { ep = b[i].l; af = Math.min(af + step, max); }
+    }
+    sar = s; sarOut[i] = s; dir[i] = up ? 1 : -1;
+  }
+  return { sar: sarOut, dir };
+}
+
+/* ATR eşikli zigzag: alternatif tepe (H) / dip (L) noktaları. Son nokta geçici (tentative). */
+function zigzag(b, a, mult) {
+  const pts = [];
+  const N = b.length;
+  if (N < 3) return pts;
+  let dir = 0, hiI = 0, loI = 0;
+  for (let i = 1; i < N; i++) {
+    const th = a[i] * mult;
+    if (dir === 0) {
+      if (b[i].h > b[hiI].h) hiI = i;
+      if (b[i].l < b[loI].l) loI = i;
+      if (b[hiI].h - b[loI].l > th) {
+        if (hiI < loI) { pts.push({ i: hiI, t: 'H', p: b[hiI].h }); dir = -1; }
+        else {
+          pts.push({ i: loI, t: 'L', p: b[loI].l }); dir = 1;
+          hiI = loI; for (let k = loI; k <= i; k++) if (b[k].h >= b[hiI].h) hiI = k;
+        }
+        if (dir === -1) { loI = hiI; for (let k = hiI; k <= i; k++) if (b[k].l <= b[loI].l) loI = k; }
+      }
+      continue;
+    }
+    if (dir === 1) {
+      if (b[i].h >= b[hiI].h) hiI = i;
+      else if (b[hiI].h - b[i].l > th) { pts.push({ i: hiI, t: 'H', p: b[hiI].h }); dir = -1; loI = i; }
+    } else {
+      if (b[i].l <= b[loI].l) loI = i;
+      else if (b[i].h - b[loI].l > th) { pts.push({ i: loI, t: 'L', p: b[loI].l }); dir = 1; hiI = i; }
+    }
+  }
+  if (dir === 1) pts.push({ i: hiI, t: 'H', p: b[hiI].h, tent: true });
+  else if (dir === -1) pts.push({ i: loI, t: 'L', p: b[loI].l, tent: true });
+  // aynı indeksteki noktaları ayıkla
+  const out = [];
+  for (const p of pts) { if (out.length && out[out.length - 1].i === p.i) continue; out.push(p); }
+  return out;
+}
+
+function linreg(xs, ys) {
+  const n = xs.length; let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let k = 0; k < n; k++) { sx += xs[k]; sy += ys[k]; sxx += xs[k] * xs[k]; sxy += xs[k] * ys[k]; }
+  const d = n * sxx - sx * sx;
+  const slope = d ? (n * sxy - sx * sy) / d : 0;
+  return { slope, icpt: (sy - slope * sx) / n };
+}
+const lineAt = (p1, p2, i) => p1.p + (p2.p - p1.p) * (i - p1.i) / (p2.i - p1.i);
+function argmax(b, f, t, key) { let m = f; for (let k = f; k <= t; k++) if (b[k][key] > b[m][key]) m = k; return m; }
+function argmin(b, f, t, key) { let m = f; for (let k = f; k <= t; k++) if (b[k][key] < b[m][key]) m = k; return m; }
+
+/* ---------- Trend ---------- */
+function trendInfo(b, c, w50, w200, z, a) {
+  const N = b.length, last = N - 1, M = Math.min(50, N);
+  const xs = [], ys = [];
+  for (let k = N - M; k < N; k++) { xs.push(k); ys.push(c[k]); }
+  const lr = linreg(xs, ys);
+  const move = lr.slope * M / a[last];
+  let score = 0; const reasons = [];
+  if (move > 3) { score++; reasons.push(['+', `Son ${M} barın regresyon eğimi yukarı`]); }
+  else if (move < -3) { score--; reasons.push(['-', `Son ${M} barın regresyon eğimi aşağı`]); }
+  else reasons.push(['0', `Son ${M} barın eğimi yatay`]);
+  if (w50[last] != null) { if (c[last] > w50[last]) { score++; reasons.push(['+', 'Fiyat WMA50 üzerinde']); } else { score--; reasons.push(['-', 'Fiyat WMA50 altında']); } }
+  if (w200[last] != null) {
+    if (c[last] > w200[last]) { score++; reasons.push(['+', 'Fiyat WMA200 üzerinde']); } else { score--; reasons.push(['-', 'Fiyat WMA200 altında']); }
+    if (w50[last] > w200[last]) { score++; reasons.push(['+', 'WMA50 > WMA200']); } else { score--; reasons.push(['-', 'WMA50 < WMA200']); }
+  }
+  const conf = z.filter(p => !p.tent);
+  const H = conf.filter(p => p.t === 'H').slice(-2), L = conf.filter(p => p.t === 'L').slice(-2);
+  if (H.length === 2 && L.length === 2) {
+    if (H[1].p > H[0].p && L[1].p > L[0].p) { score++; reasons.push(['+', 'Yükselen tepeler ve yükselen dipler']); }
+    else if (H[1].p < H[0].p && L[1].p < L[0].p) { score--; reasons.push(['-', 'Alçalan tepeler ve alçalan dipler']); }
+    else reasons.push(['0', 'Tepe/dip yapısı karışık']);
+  }
+  let label = 'Yatay / Kararsız', dir = 0;
+  if (score >= 2) { label = score >= 4 ? 'Güçlü yükseliş trendi' : 'Yükseliş trendi'; dir = 1; }
+  else if (score <= -2) { label = score <= -4 ? 'Güçlü düşüş trendi' : 'Düşüş trendi'; dir = -1; }
+
+  // trend çizgileri: son iki dip (destek) ve son iki tepe (direnç)
+  const lines = [];
+  const mk = (pp, kind) => {
+    if (pp.length < 2 || pp[1].i === pp[0].i) return;
+    const v = lineAt(pp[0], pp[1], last);
+    const lo = Math.min(...b.slice(pp[0].i).map(x => x.l)), hi = Math.max(...b.slice(pp[0].i).map(x => x.h));
+    if (!(v > lo - (hi - lo) && v < hi + (hi - lo))) return;
+    const slope = (pp[1].p - pp[0].p) / (pp[1].i - pp[0].i);
+    const broken = kind === 'sup' ? c[last] < v - 0.3 * a[last] : c[last] > v + 0.3 * a[last];
+    lines.push({ kind, slope, broken, value: v, pts: [{ i: pp[0].i, p: pp[0].p }, { i: last, p: v }] });
+  };
+  // klasik trend çizgisi: pencerenin en uç noktasından sonraki en güncel tepe/dibe
+  const win = conf.filter(p => p.i >= N - Math.min(N, 160));
+  const pick = (T) => {
+    const ps = win.filter(p => p.t === T);
+    if (ps.length < 2) return T === 'L' ? L : H;
+    const ext = ps.reduce((m, p) => (T === 'L' ? p.p < m.p : p.p > m.p) ? p : m, ps[0]);
+    const after = ps.filter(p => p.i >= ext.i + 5);
+    return after.length ? [ext, after[after.length - 1]] : ps.slice(-2);
+  };
+  mk(pick('L'), 'sup'); mk(pick('H'), 'res');
+  return { label, dir, score, reasons, lines, move };
+}
+
+/* ---------- Destek / Direnç ---------- */
+function srLevels(b, z, a) {
+  const N = b.length, last = N - 1, c = b[last].c, A = a[last];
+  const look = Math.min(N, 300);
+  const pts = z.filter(p => p.i >= N - look).map(p => ({ p: p.p, i: p.i }));
+  pts.sort((x, y) => x.p - y.p);
+  const tol = 0.7 * A, cl = [];
+  for (const p of pts) {
+    const g = cl[cl.length - 1];
+    if (g && Math.abs(p.p - g.level) <= tol) { g.items.push(p); g.level = g.items.reduce((s, x) => s + x.p, 0) / g.items.length; }
+    else cl.push({ level: p.p, items: [p] });
+  }
+  const levels = cl.map(g => ({ level: g.level, touches: g.items.length, lastI: Math.max(...g.items.map(x => x.i)) }));
+  const res = levels.filter(l => l.level > c + 0.1 * A).sort((x, y) => x.level - y.level).slice(0, 3);
+  const sup = levels.filter(l => l.level < c - 0.1 * A).sort((x, y) => y.level - x.level).slice(0, 3);
+  return { res, sup };
+}
+
+/* ---------- Formasyonlar ---------- */
+function patterns(b, z, a, opts = {}) {
+  const N = b.length, last = N - 1, LB = Math.min(N, opts.lookback || 220);
+  const c = b.map(x => x.c);
+  const recent = i => i >= N - LB;
+  const out = [];
+
+  // Çift tepe / çift dip
+  for (let j = 2; j < z.length; j++) {
+    for (const bear of [true, false]) {
+      const X1 = z[j - 2], M = z[j - 1], X2 = z[j];
+      const T = bear ? 'H' : 'L';
+      if (X1.t !== T || X2.t !== T) continue;
+      const A = a[X2.i];
+      if (Math.abs(X1.p - X2.p) > 1.25 * A) continue;
+      const depth = bear ? Math.min(X1.p, X2.p) - M.p : M.p - Math.max(X1.p, X2.p);
+      if (depth < 2.5 * A) continue;
+      if (X2.i - X1.i < 6 || !recent(X2.i)) continue;
+      const ext = bear ? Math.max(X1.p, X2.p) : Math.min(X1.p, X2.p);
+      let brk = -1, inval = false;
+      for (let k = X2.i + 1; k < N; k++) {
+        if (brk < 0 && (bear ? c[k] < M.p : c[k] > M.p)) brk = k;
+        if (bear ? c[k] > ext + 0.3 * A : c[k] < ext - 0.3 * A) { inval = true; break; }
+      }
+      if (inval) continue;
+      if (brk < 0 && j < z.length - 2) continue;
+      const avg = (X1.p + X2.p) / 2;
+      const end = brk > 0 ? brk : last;
+      out.push({
+        type: bear ? 'dtop' : 'dbot', name: bear ? 'Çift Tepe' : 'Çift Dip', bull: !bear,
+        status: brk > 0 ? 'Onaylandı — boyun çizgisi kırıldı' : 'Olası — boyun çizgisi henüz kırılmadı', confirmed: brk > 0,
+        start: X1.i, end,
+        levels: { 'Boyun çizgisi': M.p, 'Hedef': bear ? M.p - (avg - M.p) : M.p + (M.p - avg) },
+        lines: [{ pts: [X1, M, X2] }, { pts: [{ i: X1.i, p: M.p }, { i: end, p: M.p }], dashed: true }],
+        markers: [{ i: X1.i, above: bear, text: bear ? 'T1' : 'D1' }, { i: X2.i, above: bear, text: (bear ? 'T2 · ' : 'D2 · ') + (bear ? 'Çift Tepe' : 'Çift Dip') }]
+      });
+    }
+  }
+
+  // Omuz-baş-omuz / ters OBO
+  for (let j = 4; j < z.length; j++) {
+    for (const bear of [true, false]) {
+      const [LS, T1, HD, T2, RS] = z.slice(j - 4, j + 1);
+      const T = bear ? 'H' : 'L';
+      if (LS.t !== T || HD.t !== T || RS.t !== T) continue;
+      const A = a[RS.i], s = bear ? 1 : -1;
+      if (!(s * (HD.p - LS.p) > 0.75 * A && s * (HD.p - RS.p) > 0.75 * A)) continue;
+      if (Math.abs(LS.p - RS.p) > 2 * A) continue;
+      const gap = bear ? Math.min(LS.p, RS.p) - Math.max(T1.p, T2.p) : Math.min(T1.p, T2.p) - Math.max(LS.p, RS.p);
+      if (gap < 0.75 * A) continue;
+      if (!recent(RS.i)) continue;
+      const r = (HD.i - LS.i) / Math.max(1, RS.i - HD.i);
+      if (r < 0.35 || r > 2.8) continue;
+      const neck = i => lineAt(T1, T2, i);
+      let brk = -1, inval = false;
+      for (let k = RS.i + 1; k < N; k++) {
+        if (brk < 0 && (bear ? c[k] < neck(k) : c[k] > neck(k))) brk = k;
+        if (bear ? c[k] > HD.p : c[k] < HD.p) { inval = true; break; }
+      }
+      if (inval) continue;
+      if (brk < 0 && j < z.length - 2) continue;
+      const end = brk > 0 ? brk : last;
+      const h = Math.abs(HD.p - neck(HD.i));
+      out.push({
+        type: bear ? 'hs' : 'ihs', name: bear ? 'Omuz-Baş-Omuz' : 'Ters Omuz-Baş-Omuz', bull: !bear,
+        status: brk > 0 ? 'Onaylandı — boyun çizgisi kırıldı' : 'Olası — boyun çizgisi henüz kırılmadı', confirmed: brk > 0,
+        start: LS.i, end,
+        levels: { 'Boyun çizgisi (şu an)': neck(last), 'Hedef': bear ? neck(end) - h : neck(end) + h },
+        lines: [{ pts: [LS, T1, HD, T2, RS] }, { pts: [{ i: LS.i, p: neck(LS.i) }, { i: end, p: neck(end) }], dashed: true }],
+        markers: [{ i: LS.i, above: bear, text: 'S' }, { i: HD.i, above: bear, text: 'B · ' + (bear ? 'OBO' : 'Ters OBO') }, { i: RS.i, above: bear, text: 'S' }]
+      });
+    }
+  }
+
+  // Boğa / ayı bayrağı (yalnızca serinin sonunda)
+  if (N > 40) {
+    for (const bull of [true, false]) {
+      const pt = bull ? argmax(b, N - 26, N - 5, 'h') : argmin(b, N - 26, N - 5, 'l');
+      const ps = bull ? argmin(b, Math.max(0, pt - 20), pt - 1, 'l') : argmax(b, Math.max(0, pt - 20), pt - 1, 'h');
+      const A = a[pt];
+      const pole = bull ? b[pt].h - b[ps].l : b[ps].h - b[pt].l;
+      if (pole < 5 * A || pole / Math.max(1, pt - ps) < 0.4 * A) continue;
+      const F = []; for (let k = pt + 1; k < N; k++) F.push(k);
+      if (F.length < 4) continue;
+      const fh = Math.max(...F.map(k => b[k].h)), fl = Math.min(...F.map(k => b[k].l));
+      if (bull) {
+        if (fh > b[pt].h + 0.25 * A) continue;
+        if (fl < b[pt].h - 0.5 * pole || fl > b[pt].h - 1.0 * A) continue;
+      } else {
+        if (fl < b[pt].l - 0.25 * A) continue;
+        if (fh > b[pt].l + 0.5 * pole || fh < b[pt].l + 1.0 * A) continue;
+      }
+      const up = linreg(F, F.map(k => b[k].h)), lo = linreg(F, F.map(k => b[k].l));
+      const mid = (up.slope + lo.slope) / 2;
+      if (bull ? mid > 0.1 * A : mid < -0.1 * A) continue;
+      const uL = k => up.icpt + up.slope * k, lL = k => lo.icpt + lo.slope * k;
+      const brk = bull ? c[last] > uL(last) : c[last] < lL(last);
+      const edge = bull ? uL(last) : lL(last);
+      out.push({
+        type: bull ? 'bflag' : 'sflag', name: bull ? 'Boğa Bayrağı' : 'Ayı Bayrağı', bull,
+        status: brk ? 'Kırılım başladı' : 'Olası — bayrak içinde konsolidasyon', confirmed: brk,
+        start: ps, end: last,
+        levels: { 'Kırılım seviyesi': edge, 'Hedef': bull ? edge + pole : edge - pole },
+        lines: [
+          { pts: [{ i: ps, p: bull ? b[ps].l : b[ps].h }, { i: pt, p: bull ? b[pt].h : b[pt].l }] },
+          { pts: [{ i: F[0], p: uL(F[0]) }, { i: last, p: uL(last) }], dashed: true },
+          { pts: [{ i: F[0], p: lL(F[0]) }, { i: last, p: lL(last) }], dashed: true }
+        ],
+        markers: [{ i: pt, above: bull, text: bull ? 'Boğa Bayrağı' : 'Ayı Bayrağı' }]
+      });
+    }
+  }
+
+  // Fincan-kulp / ters fincan-kulp
+  for (const bull of [true, false]) {
+    const T = bull ? 'H' : 'L';
+    const rims = z.filter(p => p.t === T);
+    let best = null;
+    for (const C of rims.slice(-3)) {
+      for (const Ar of rims) {
+        const span = C.i - Ar.i;
+        if (span < 20 || span > 200) continue;
+        const top = bull ? Math.max(Ar.p, C.p) : Math.min(Ar.p, C.p);
+        const A = a[C.i];
+        if (Math.abs(Ar.p - C.p) > Math.max(2 * A, 0.04 * Math.abs(top))) continue;
+        const ib = bull ? argmin(b, Ar.i + 1, C.i - 1, 'l') : argmax(b, Ar.i + 1, C.i - 1, 'h');
+        const B = bull ? b[ib].l : b[ib].h;
+        const depth = bull ? Math.min(Ar.p, C.p) - B : B - Math.max(Ar.p, C.p);
+        if (depth < 4 * A || depth / Math.abs(top) > 0.5) continue;
+        const pos = (ib - Ar.i) / span;
+        if (pos < 0.25 || pos > 0.75) continue;
+        let ok = true, deep = 0;
+        for (let k = Ar.i; k <= C.i; k++) {
+          if (bull ? b[k].h > top + 0.3 * A : b[k].l < top - 0.3 * A) { ok = false; break; }
+          if (bull ? c[k] < B + 0.5 * depth : c[k] > B - 0.5 * depth) deep++;
+        }
+        if (!ok || deep < 0.3 * span) continue;
+        const hl = last - C.i;
+        if (hl > Math.max(5, span * 0.5)) continue;
+        let hx = C.i;
+        for (let k = C.i + 1; k < N; k++) if (bull ? b[k].l < b[hx].l : b[k].h > b[hx].h) hx = k;
+        const hp = bull ? b[hx].l : b[hx].h;
+        if (hx > C.i && (bull ? hp < C.p - 0.5 * depth : hp > C.p + 0.5 * depth)) continue;
+        let brk = -1;
+        for (let k = C.i + 1; k < N; k++) if (bull ? c[k] > top : c[k] < top) { brk = k; break; }
+        const cand = { Ar, C, ib, B, top, depth, hx, hp, brk, span };
+        if (!best || depth * span > best.depth * best.span) best = cand;
+      }
+    }
+    if (best) {
+      const { Ar, C, ib, B, top, depth, hx, hp, brk } = best;
+      const curve = [];
+      for (let k = Ar.i; k <= C.i; k++) {
+        const half = k <= ib ? ib - Ar.i : C.i - ib, rim = k <= ib ? Ar.p : C.p;
+        const u = (k - ib) / Math.max(1, half);
+        curve.push({ i: k, p: B + (rim - B) * u * u });
+      }
+      const lines = [{ pts: curve }, { pts: [{ i: Ar.i, p: top }, { i: last, p: top }], dashed: true }];
+      if (hx > C.i) lines.push({ pts: [{ i: C.i, p: C.p }, { i: hx, p: hp }, ...(last > hx ? [{ i: last, p: c[last] }] : [])] });
+      const hlen = last - C.i;
+      out.push({
+        type: bull ? 'cup' : 'icup', name: bull ? 'Fincan-Kulp' : 'Ters Fincan-Kulp', bull,
+        status: brk > 0 ? 'Onaylandı — kenar seviyesi kırıldı' : hlen < 2 ? 'Olası — fincan tamamlandı, kulp bekleniyor' : 'Olası — kulp oluşuyor',
+        confirmed: brk > 0, start: Ar.i, end: last,
+        levels: { 'Kenar (kırılım) seviyesi': top, [bull ? 'Fincan dibi' : 'Fincan tepesi']: B, 'Hedef': bull ? top + depth : top - depth },
+        lines,
+        markers: [{ i: ib, above: !bull, text: bull ? 'Fincan-Kulp' : 'Ters Fincan-Kulp' }]
+      });
+    }
+  }
+
+  // Boğa tuzağı / ayı tuzağı
+  const conf = z.filter(p => !p.tent);
+  for (const bullTrap of [true, false]) {
+    const T = bullTrap ? 'H' : 'L';
+    const piv = conf.filter(p => p.t === T);
+    let count = 0, skipTo = -1;
+    for (let i = last - 1; i >= Math.max(2, N - Math.min(LB, 100)) && count < 2; i--) {
+      if (i > skipTo && skipTo >= 0) continue;
+      const R = [...piv].reverse().find(p => p.i < i - 2);
+      if (!R) continue;
+      const A = a[i];
+      const crossed = bullTrap ? (c[i] > R.p + 0.15 * A && c[i - 1] <= R.p) : (c[i] < R.p - 0.15 * A && c[i - 1] >= R.p);
+      if (!crossed) continue;
+      let k2 = -1;
+      for (let k = i + 1; k <= Math.min(last, i + 5); k++) if (bullTrap ? c[k] < R.p - 0.15 * A : c[k] > R.p + 0.15 * A) { k2 = k; break; }
+      if (k2 < 0) continue;
+      count++; skipTo = R.i;
+      out.push({
+        type: bullTrap ? 'btrap' : 'strap', name: bullTrap ? 'Boğa Tuzağı' : 'Ayı Tuzağı', bull: !bullTrap,
+        status: bullTrap ? 'Direnç üstü kapanış geri alındı' : 'Destek altı kapanış geri alındı', confirmed: true,
+        start: R.i, end: k2,
+        levels: { [bullTrap ? 'Kırılan direnç' : 'Kırılan destek']: R.p },
+        lines: [{ pts: [{ i: R.i, p: R.p }, { i: k2, p: R.p }], dashed: true }],
+        markers: [{ i, above: bullTrap, text: bullTrap ? 'Boğa Tuzağı' : 'Ayı Tuzağı' }]
+      });
+    }
+  }
+
+  // tür başına en fazla 2, en yeni önce
+  out.sort((x, y) => y.end - x.end);
+  const per = {};
+  return out.filter(p => (per[p.type] = (per[p.type] || 0) + 1) <= 2);
+}
+
+function analyze(bars, opts = {}) {
+  const c = bars.map(x => x.c);
+  const a = atr(bars, 14);
+  const w = { 5: wma(c, 5), 20: wma(c, 20), 50: wma(c, 50), 200: wma(c, 200) };
+  const r = rsi(c, 14);
+  const s = psar(bars);
+  const z = zigzag(bars, a, opts.mult || 2);
+  const trend = trendInfo(bars, c, w[50], w[200], z, a);
+  const sr = srLevels(bars, z, a);
+  const pats = patterns(bars, z, a, opts);
+  return { c, a, w, rsi: r, sar: s, z, trend, sr, pats };
+}
+
+/* ---------- Zaman dilimi birleştirme ---------- */
+function aggregate(daily, tf) {
+  if (tf === 'D') return daily;
+  const out = []; let cur = null, key = null;
+  for (const d of daily) {
+    const dt = new Date(d.t + 'T00:00:00Z');
+    let k;
+    if (tf === 'W') { const wd = (dt.getUTCDay() + 6) % 7; const m = new Date(dt.getTime() - wd * 864e5); k = m.toISOString().slice(0, 10); }
+    else k = d.t.slice(0, 7) + '-01';
+    if (k !== key) { if (cur) out.push(cur); key = k; cur = { t: k, o: d.o, h: d.h, l: d.l, c: d.c }; }
+    else { cur.h = Math.max(cur.h, d.h); cur.l = Math.min(cur.l, d.l); cur.c = d.c; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/* ---------- CSV ---------- */
+function splitCSV(line, d) {
+  const out = []; let cur = '', q = false;
+  for (let k = 0; k < line.length; k++) {
+    const ch = line[k];
+    if (ch === '"') { if (q && line[k + 1] === '"') { cur += '"'; k++; } else q = !q; }
+    else if (ch === d && !q) { out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out.map(s => s.trim());
+}
+function parseCSV(text) {
+  text = text.replace(/^﻿/, '');
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) throw new Error('Dosyada yeterli satır yok');
+  const hdr = lines[0];
+  const cnt = ch => splitCSV(hdr, ch).length;
+  const delim = ['\t', ';', ','].sort((x, y) => cnt(y) - cnt(x))[0];
+  const H = splitCSV(hdr, delim).map(h => h.toLowerCase().replace(/["']/g, '').trim());
+  const find = (res, not) => H.findIndex(h => res.some(r => r.test(h)) && !(not && not.test(h)));
+  const iD = find([/date|time|tarih|zaman/]);
+  let iC = find([/^close$|^kapan|^son$|^şimdi|^simdi|^price$|^fiyat|^close/], /adj/);
+  if (iC < 0) iC = find([/close|kapan|fiyat|price/]);
+  const iO = find([/^open|^açılış|^acilis|^aç$/]);
+  const iH = find([/^high|^yüksek|^yuksek|^en yüksek/]);
+  const iL = find([/^low|^düşük|^dusuk|^en düşük/]);
+  if (iD < 0 || iC < 0) throw new Error('Tarih ve kapanış sütunları bulunamadı (başlıklar: ' + H.join(', ') + ')');
+  const rows = lines.slice(1).map(l => splitCSV(l, delim));
+  // ondalık ayırıcı tespiti
+  const sample = rows.slice(0, 200).map(r => r[iC] || '').join(' ');
+  let decComma = false;
+  if (/\d\.\d{3},\d/.test(sample)) decComma = true;
+  else if (/\d,\d{3}\.\d/.test(sample)) decComma = false;
+  else if (/\d,\d{1,2}(?!\d)/.test(sample) || /\d,\d{4,}/.test(sample)) decComma = true;
+  const num = s => {
+    if (s == null) return NaN;
+    s = String(s).replace(/["\s%$]/g, '');
+    if (!s || s === '-') return NaN;
+    let m = 1; if (/k$/i.test(s)) { m = 1e3; s = s.slice(0, -1); }
+    s = decComma ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    return parseFloat(s) * m;
+  };
+  // tarih biçimi tespiti
+  const ds = rows.slice(0, 300).map(r => (r[iD] || '').replace(/"/g, ''));
+  const dayFirst = ds.some(s => { const m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/); return m && +m[1] > 12; }) || ds.some(s => /^\d{1,2}\.\d{1,2}\.\d{4}/.test(s));
+  const pad = n => String(n).padStart(2, '0');
+  const date = s => {
+    s = (s || '').replace(/"/g, '').trim();
+    if (/^\d{9,11}$/.test(s)) return new Date(+s * 1000).toISOString().slice(0, 10);
+    if (/^\d{12,14}$/.test(s)) return new Date(+s).toISOString().slice(0, 10);
+    let m = s.match(/^(\d{4})[\-\/.](\d{1,2})[\-\/.](\d{1,2})/);
+    if (m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+    m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);
+    if (m) return dayFirst ? `${m[3]}-${pad(m[2])}-${pad(m[1])}` : `${m[3]}-${pad(m[1])}-${pad(m[2])}`;
+    const d = new Date(s); if (!isNaN(d)) return d.toISOString().slice(0, 10);
+    return null;
+  };
+  const map = new Map();
+  for (const r of rows) {
+    const t = date(r[iD]); const cl = num(r[iC]);
+    if (!t || !isFinite(cl)) continue;
+    let o = iO >= 0 ? num(r[iO]) : cl, h = iH >= 0 ? num(r[iH]) : cl, l = iL >= 0 ? num(r[iL]) : cl;
+    if (!isFinite(o)) o = cl; if (!isFinite(h)) h = Math.max(o, cl); if (!isFinite(l)) l = Math.min(o, cl);
+    h = Math.max(h, o, cl); l = Math.min(l, o, cl);
+    map.set(t, { t, o, h, l, c: cl });
+  }
+  const out = [...map.values()].sort((x, y) => x.t < y.t ? -1 : 1);
+  if (out.length < 20) throw new Error('Geçerli satır sayısı çok az (' + out.length + ')');
+  return out;
+}
+
+/* ---------- Demo veri (sentetik) ---------- */
+function mulberry32(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function demo(cfg, seed) {
+  const R = mulberry32(seed);
+  const gauss = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const out = []; const dt = 1 / 252;
+  let p = cfg.p0, regime = 1, drift = cfg.mu;
+  const start = Date.UTC(2006, 0, 2), end = Date.UTC(2026, 10, 20);
+  for (let t = start; t <= end; t += 864e5) {
+    const wd = new Date(t).getUTCDay(); if (wd === 0 || wd === 6) continue;
+    if (R() < 0.004) regime = 0.7 + R() * 1.6;
+    if (R() < 0.003) drift = cfg.mu + (R() - 0.5) * cfg.vol * 2.2;
+    const vol = cfg.vol * regime;
+    let ret = drift * dt + vol * Math.sqrt(dt) * gauss();
+    if (cfg.mr) ret += cfg.mr * (Math.log(cfg.p0) - Math.log(p)) * dt;
+    const o = p * (1 + vol * Math.sqrt(dt) * 0.15 * gauss());
+    const c = p * Math.exp(ret);
+    const h = Math.max(o, c) * (1 + Math.abs(gauss()) * vol * Math.sqrt(dt) * 0.45);
+    const l = Math.min(o, c) * (1 - Math.abs(gauss()) * vol * Math.sqrt(dt) * 0.45);
+    out.push({ t: new Date(t).toISOString().slice(0, 10), o, h, l, c });
+    p = c;
+  }
+  return out;
+}
+
+const API = { wma, rsi, atr, psar, zigzag, analyze, aggregate, parseCSV, demo, patterns, srLevels, trendInfo };
+if (typeof module !== 'undefined') module.exports = API; else root.TA = API;
+})(this);
+
+</script>
+<script>
+window.__startApp = function () {
+(function () {
+'use strict';
+const LC = window.LightweightCharts;
+const $ = s => document.querySelector(s);
+
+const INST = [
+  { id: 'NDX', name: 'NASDAQ 100', sub: 'Endeks', dec: 2, demo: { p0: 1650, mu: .13, vol: .22 }, seed: 1000 },
+  { id: 'SPX', name: 'S&P 500', sub: 'Endeks', dec: 2, demo: { p0: 1250, mu: .09, vol: .18 }, seed: 1077 },
+  { id: 'DJI', name: 'Dow Jones', sub: 'Endeks', dec: 2, demo: { p0: 11000, mu: .08, vol: .17 }, seed: 1154 },
+  { id: 'XAU', name: 'Altın', sub: 'Ons / $', dec: 2, demo: { p0: 520, mu: .09, vol: .17 }, seed: 1231 }
+];
+const AUX = [
+  { id: 'US10Y', name: 'ABD 10 Yıllık Tahvil Faizi', unit: '%', dec: 3, demo: { p0: 4.4, mu: 0, vol: .28, mr: .6 }, seed: 1308,
+    note: 'Genel ilişki: yükselen uzun vadeli faiz, değerlemesi yüksek büyüme hisselerine (Nasdaq) ve faiz getirmeyen altına baskı yapma eğilimindedir.' },
+  { id: 'DXY', name: 'Dolar Endeksi (DXY)', unit: '', dec: 2, demo: { p0: 88, mu: 0, vol: .08, mr: .4 }, seed: 1385,
+    note: 'Genel ilişki: güçlü dolar, dolar cinsinden fiyatlanan altın ve emtialar için çoğu zaman ters yönde çalışır.' },
+  { id: 'BRENT', name: 'Brent Petrol', unit: '$/varil', dec: 2, demo: { p0: 62, mu: .02, vol: .36, mr: .3 }, seed: 1462,
+    note: 'Genel ilişki: petrol fiyatındaki sert yükseliş enflasyon ve faiz beklentilerini yukarı çekerek hisse piyasasını baskılayabilir.' }
+];
+const ALL = [...INST, ...AUX];
+const SYM = { NDX: '^NDX', SPX: '^GSPC', DJI: '^DJI', XAU: 'GC=F altın vadeli', US10Y: '^TNX', DXY: 'DX-Y.NYB', BRENT: 'BZ=F' };
+const TF = { D: { name: 'Günlük', mult: 2.2, view: 260 }, W: { name: 'Haftalık', mult: 1.8, view: 260 }, M: { name: 'Aylık', mult: 1.4, view: 400 } };
+const SENS = { low: 1.4, mid: 1, high: 0.7 };
+const COL = { up: '#2bb673', down: '#ef5350', w5: '#f5c542', w20: '#4aa3ff', w50: '#c77dff', w200: '#ff8a3d', sar: '#e6e9ee', bull: '#2ee6c5', bear: '#ff5c9a', trap: '#f5a524', sup: '#2bb673', res: '#ef5350', grid: '#18212c', text: '#9aa7b6' };
+
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+
+const state = Object.assign({ inst: 'NDX', tf: 'D', sens: 'mid', show: { wma: true, sar: true, trend: true, sr: true, pat: true } },
+  (() => { try { return JSON.parse(store.get('pta.ui') || '{}'); } catch (e) { return {}; } })());
+const saveUI = () => store.set('pta.ui', JSON.stringify(state));
+
+/* ---------- veri ---------- */
+const DATA = {}; // id -> {bars, src, name}
+function loadData(id) {
+  const raw = store.get('pta.data.' + id);
+  if (raw) {
+    try {
+      const j = JSON.parse(raw);
+      DATA[id] = { bars: j.rows.map(r => ({ t: r[0], o: r[1], h: r[2], l: r[3], c: r[4] })), src: 'user', name: j.name, at: j.at };
+      return;
+    } catch (e) {}
+  }
+  const E = window.__EMBED;
+  if (E && E.data && E.data[id] && E.data[id].length > 30) {
+    DATA[id] = { bars: E.data[id].map(r => ({ t: r[0], o: r[1], h: r[2], l: r[3], c: r[4] })), src: 'embed', at: 'e' + E.fetched };
+    return;
+  }
+  const def = ALL.find(x => x.id === id);
+  DATA[id] = { bars: TA.demo(def.demo, def.seed), src: 'demo' };
+}
+ALL.forEach(x => loadData(x.id));
+function setUserData(id, bars, name) {
+  const r4 = v => Math.round(v * 1e4) / 1e4;
+  const ok = store.set('pta.data.' + id, JSON.stringify({ name, at: Date.now(), rows: bars.map(b => [b.t, r4(b.o), r4(b.h), r4(b.l), r4(b.c)]) }));
+  DATA[id] = { bars, src: 'user', name, at: Date.now() };
+  return ok;
+}
+function resetData(id) { store.del('pta.data.' + id); loadData(id); }
+
+const cache = {};
+function getAnalysis(id, tf) {
+  const key = id + tf + state.sens + (DATA[id].at || 'demo');
+  if (cache[key]) return cache[key];
+  const bars = TA.aggregate(DATA[id].bars, tf);
+  const res = TA.analyze(bars, { mult: TF[tf].mult * SENS[state.sens], lookback: 220 });
+  res.bars = bars;
+  return (cache[key] = res);
+}
+
+/* ---------- biçim ---------- */
+const nf = {};
+const fmt = (v, d = 2) => v == null || !isFinite(v) ? '—' : (nf[d] || (nf[d] = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }))).format(v);
+const pct = v => (v >= 0 ? '+' : '') + fmt(v, 2) + '%';
+const fdate = t => { const [y, m, d] = t.split('-'); return `${d}.${m}.${y}`; };
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+/* ---------- grafikler ---------- */
+let charts = [];
+function baseOpts(dec, extra) {
+  return Object.assign({
+    autoSize: true,
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: COL.text, fontFamily: "'IBM Plex Mono', monospace", fontSize: 11 },
+    grid: { vertLines: { color: COL.grid }, horzLines: { color: COL.grid } },
+    rightPriceScale: { borderColor: '#223040' },
+    timeScale: { borderColor: '#223040', rightOffset: 6 },
+    crosshair: { mode: LC.CrosshairMode.Normal },
+    localization: { locale: 'tr-TR', priceFormatter: p => fmt(p, dec) }
+  }, extra || {});
+}
+const L = (color, width, dashed, extra) => Object.assign({ color, lineWidth: width, lineStyle: dashed ? LC.LineStyle.Dashed : LC.LineStyle.Solid, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, extra || {});
+function seriesData(bars, vals) { return bars.map((b, i) => vals[i] == null ? { time: b.t } : { time: b.t, value: vals[i] }); }
+function polyData(bars, pts) {
+  const out = []; let lastI = -1;
+  for (const p of pts) { if (p.i <= lastI || p.i >= bars.length || !isFinite(p.p)) continue; out.push({ time: bars[p.i].t, value: p.p }); lastI = p.i; }
+  return out.length >= 2 ? out : null;
+}
+
+let mainChart = null, curBars = null;
+function renderMain() {
+  charts.forEach(c => c.remove()); charts = [];
+  const inst = INST.find(x => x.id === state.inst);
+  const A = getAnalysis(state.inst, state.tf);
+  const bars = A.bars, N = bars.length; curBars = bars;
+  const dec = inst.dec;
+
+  const mc = LC.createChart($('#chart'), baseOpts(dec));
+  const rc = LC.createChart($('#rsi'), baseOpts(1, { localization: { locale: 'tr-TR', priceFormatter: p => fmt(p, 0) }, rightPriceScale: { borderColor: '#223040', scaleMargins: { top: 0.08, bottom: 0.08 } } }));
+  charts.push(mc, rc); mainChart = mc;
+
+  const closeOnly = bars.every(b => b.h === b.l);
+  const price = closeOnly
+    ? mc.addLineSeries({ color: '#e6e9ee', lineWidth: 2, priceLineVisible: false })
+    : mc.addCandlestickSeries({ upColor: COL.up, downColor: COL.down, borderUpColor: COL.up, borderDownColor: COL.down, wickUpColor: COL.up, wickDownColor: COL.down, priceLineVisible: false });
+  price.setData(closeOnly ? bars.map(b => ({ time: b.t, value: b.c })) : bars.map(b => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c })));
+
+  if (state.show.wma) [[5, COL.w5, 1], [20, COL.w20, 1.5], [50, COL.w50, 1.5], [200, COL.w200, 2]].forEach(([n, col, w]) => {
+    mc.addLineSeries(L(col, w)).setData(seriesData(bars, A.w[n]));
+  });
+  if (state.show.sar) {
+    mc.addLineSeries(L(COL.sar, 1, false, { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 1.6 })).setData(seriesData(bars, A.sar.sar));
+  }
+  if (state.show.trend) A.trend.lines.forEach(t => {
+    const d = polyData(bars, t.pts); if (!d) return;
+    mc.addLineSeries(L(t.slope >= 0 ? COL.up : COL.down, 2, t.broken)).setData(d);
+  });
+  if (state.show.sr) {
+    A.sr.res.forEach((l, k) => price.createPriceLine({ price: l.level, color: COL.res, lineWidth: 1, lineStyle: LC.LineStyle.Dashed, axisLabelVisible: true, title: 'R' + (k + 1) }));
+    A.sr.sup.forEach((l, k) => price.createPriceLine({ price: l.level, color: COL.sup, lineWidth: 1, lineStyle: LC.LineStyle.Dashed, axisLabelVisible: true, title: 'S' + (k + 1) }));
+  }
+  const markers = [];
+  if (state.show.pat) A.pats.forEach(p => {
+    const col = p.type.includes('trap') ? COL.trap : p.bull ? COL.bull : COL.bear;
+    p.lines.forEach(ln => { const d = polyData(bars, ln.pts); if (d) mc.addLineSeries(L(col, ln.dashed ? 1 : 2, ln.dashed)).setData(d); });
+    p.markers.forEach(m => markers.push({ time: bars[m.i].t, position: m.above ? 'aboveBar' : 'belowBar', color: col, shape: m.above ? 'arrowDown' : 'arrowUp', text: m.text }));
+  });
+  if (state.show.sar) {
+    const d = A.sar.dir; let f = -1;
+    for (let i = N - 1; i > 1; i--) if (d[i] !== d[i - 1]) { f = i; break; }
+    if (f > 0) markers.push({ time: bars[f].t, position: d[f] > 0 ? 'belowBar' : 'aboveBar', color: COL.sar, shape: 'circle', text: d[f] > 0 ? 'SAR AL' : 'SAR SAT' });
+  }
+  markers.sort((x, y) => x.time < y.time ? -1 : x.time > y.time ? 1 : 0);
+  price.setMarkers(markers);
+
+  const rs = rc.addLineSeries({ color: '#b48cff', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true });
+  rs.setData(seriesData(bars, A.rsi));
+  [[70, COL.down], [50, '#3a4757'], [30, COL.up]].forEach(([v, col]) => rs.createPriceLine({ price: v, color: col, lineWidth: 1, lineStyle: LC.LineStyle.Dotted, axisLabelVisible: v !== 50, title: '' }));
+
+  let sync = false;
+  const link = (a, b) => a.timeScale().subscribeVisibleLogicalRangeChange(r => { if (sync || !r) return; sync = true; b.timeScale().setVisibleLogicalRange(r); sync = false; });
+  link(mc, rc); link(rc, mc);
+  mc.timeScale().setVisibleLogicalRange({ from: Math.max(0, N - TF[state.tf].view), to: N + 5 });
+
+  const idx = new Map(bars.map((b, i) => [b.t, i]));
+  const legend = i => {
+    const b = bars[i]; if (!b) return;
+    const ch = i > 0 ? (b.c / bars[i - 1].c - 1) * 100 : 0;
+    const w = n => A.w[n][i] == null ? '—' : fmt(A.w[n][i], dec);
+    $('#legend').innerHTML = `<b>${fdate(b.t)}</b> <span>A ${fmt(b.o, dec)}</span> <span>Y ${fmt(b.h, dec)}</span> <span>D ${fmt(b.l, dec)}</span> <span>K ${fmt(b.c, dec)}</span> <span class="${ch >= 0 ? 'pos' : 'neg'}">${pct(ch)}</span><br>` +
+      (state.show.wma ? `<i style="color:${COL.w5}">WMA5 ${w(5)}</i> <i style="color:${COL.w20}">WMA20 ${w(20)}</i> <i style="color:${COL.w50}">WMA50 ${w(50)}</i> <i style="color:${COL.w200}">WMA200 ${w(200)}</i> ` : '') +
+      (state.show.sar && A.sar.sar[i] != null ? `<i style="color:${COL.sar}">SAR ${fmt(A.sar.sar[i], dec)}</i> ` : '') +
+      `<i style="color:#b48cff">RSI ${A.rsi[i] == null ? '—' : fmt(A.rsi[i], 1)}</i>`;
+  };
+  legend(N - 1);
+  mc.subscribeCrosshairMove(p => { const i = p && p.time ? idx.get(p.time) : undefined; legend(i == null ? N - 1 : i); });
+
+  renderPanels(inst, A);
+  renderAux();
+}
+
+/* ---------- vadeli (seans öncesi/sonrası) ---------- */
+function fut(id) { const E = window.__EMBED; return E && E.futures && E.futures[id]; }
+function futLine(id) {
+  const f = fut(id); if (!f) return '';
+  const ch = (f.price / f.prev - 1) * 100;
+  const tm = f.time ? new Date(f.time * 1000).toLocaleString('tr-TR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  return `<div class="fut"><span>Vadeli ${esc(f.sym)}</span><b>${fmt(f.price, 2)}</b><em class="${ch >= 0 ? 'pos' : 'neg'}">${pct(ch)}</em><small>${tm} · seans öncesi/sonrası göstergesi</small></div>`;
+}
+
+/* ---------- paneller ---------- */
+function renderPanels(inst, A) {
+  const bars = A.bars, N = bars.length, i = N - 1, c = bars[i].c, dec = inst.dec;
+  const ch = (c / bars[i - 1].c - 1) * 100;
+  const t = A.trend;
+  const tcls = t.dir > 0 ? 'pos' : t.dir < 0 ? 'neg' : 'neu';
+  const tl = t.lines.map(l => `<li><span class="dot" style="background:${l.slope >= 0 ? COL.up : COL.down}"></span>${l.kind === 'sup' ? 'Destek trend çizgisi' : 'Direnç trend çizgisi'} (${l.slope >= 0 ? 'yükselen' : 'alçalan'}): <b>${fmt(l.value, dec)}</b>${l.broken ? ' <em class="warn">kırıldı</em>' : ''}</li>`).join('');
+  $('#p-trend').innerHTML = `
+    <div class="kpi"><div><small>Son kapanış · ${fdate(bars[i].t)}</small><strong>${fmt(c, dec)}</strong><span class="${ch >= 0 ? 'pos' : 'neg'}">${pct(ch)}</span></div>
+    <div class="badge ${tcls}">${t.label}</div></div>
+    ${futLine(inst.id)}
+    <ul class="reasons">${t.reasons.map(r => `<li class="r${r[0] === '+' ? 'p' : r[0] === '-' ? 'n' : 'z'}">${r[1]}</li>`).join('')}</ul>
+    ${tl ? `<h4>Trend çizgileri</h4><ul class="plain">${tl}</ul>` : ''}`;
+
+  // göstergeler
+  const rows = [5, 20, 50, 200].map(n => {
+    const v = A.w[n][i];
+    if (v == null) return `<tr><td>WMA ${n}</td><td>—</td><td colspan="2" class="mut">yetersiz veri</td></tr>`;
+    const d = (c / v - 1) * 100;
+    return `<tr><td><span class="dot" style="background:${COL['w' + n]}"></span>WMA ${n}</td><td>${fmt(v, dec)}</td><td class="${d >= 0 ? 'pos' : 'neg'}">${d >= 0 ? 'Üstünde' : 'Altında'}</td><td class="${d >= 0 ? 'pos' : 'neg'}">${pct(d)}</td></tr>`;
+  }).join('');
+  let cross = '';
+  const w50 = A.w[50], w200 = A.w[200];
+  for (let k = i; k > 0; k--) {
+    if (w50[k] == null || w200[k] == null || w50[k - 1] == null || w200[k - 1] == null) break;
+    if ((w50[k] > w200[k]) !== (w50[k - 1] > w200[k - 1])) { cross = `${w50[k] > w200[k] ? 'Altın kesişim (WMA50 ↑ WMA200)' : 'Ölüm kesişimi (WMA50 ↓ WMA200)'}: ${fdate(bars[k].t)}`; break; }
+  }
+  const sd = A.sar.dir; let flip = -1;
+  for (let k = i; k > 1; k--) if (sd[k] !== sd[k - 1]) { flip = k; break; }
+  const r = A.rsi[i];
+  const rstate = r == null ? '—' : r >= 70 ? 'Aşırı alım' : r <= 30 ? 'Aşırı satım' : r >= 50 ? 'Nötr (pozitif bölge)' : 'Nötr (negatif bölge)';
+  const rcls = r >= 70 ? 'neg' : r <= 30 ? 'pos' : 'neu';
+  $('#p-ind').innerHTML = `
+    <table class="t"><thead><tr><th>Ortalama</th><th>Değer</th><th>Fiyat</th><th>Fark</th></tr></thead><tbody>${rows}</tbody></table>
+    ${cross ? `<p class="note">${cross}</p>` : ''}
+    <div class="two">
+      <div class="mini"><small>Parabolik SAR</small><strong class="${sd[i] > 0 ? 'pos' : 'neg'}">${sd[i] > 0 ? 'AL' : 'SAT'}</strong><span>SAR: ${fmt(A.sar.sar[i], dec)}</span><span class="mut">${flip > 0 ? 'Son dönüş: ' + fdate(bars[flip].t) : ''}</span></div>
+      <div class="mini"><small>RSI (14)</small><strong class="${rcls}">${r == null ? '—' : fmt(r, 1)}</strong><span>${rstate}</span><div class="rbar"><i style="left:${r == null ? 50 : r}%"></i></div></div>
+    </div>`;
+
+  const lv = (arr, kind) => arr.length ? arr.map((l, k) => `<li><span class="tag ${kind}">${kind === 'res' ? 'R' : 'S'}${k + 1}</span><b>${fmt(l.level, dec)}</b><span class="mut">${pct((l.level / c - 1) * 100)} · ${l.touches} dokunuş</span></li>`).join('') : `<li class="mut">${kind === 'res' ? 'Yakında direnç yok (zirve bölgesi)' : 'Yakında destek yok'}</li>`;
+  $('#p-sr').innerHTML = `<h4>Direnç</h4><ul class="lv">${lv(A.sr.res, 'res')}</ul><h4>Destek</h4><ul class="lv">${lv(A.sr.sup, 'sup')}</ul>
+    <p class="mut small">Seviyeler son ${Math.min(N, 300)} bardaki tepe/dip yoğunlaşmalarından hesaplanır.</p>`;
+
+  const pats = A.pats;
+  $('#p-pat').innerHTML = pats.length ? `<ul class="pats">${pats.map((p, k) => {
+    const col = p.type.includes('trap') ? COL.trap : p.bull ? COL.bull : COL.bear;
+    return `<li data-k="${k}" tabindex="0"><div class="ph"><span class="dot" style="background:${col}"></span><b>${p.name}</b><span class="dir ${p.bull ? 'pos' : 'neg'}">${p.bull ? 'Yükseliş' : 'Düşüş'} sinyali</span></div>
+      <div class="ps ${p.confirmed ? 'ok' : 'maybe'}">${p.status}</div>
+      <div class="pl">${Object.entries(p.levels).map(([k2, v]) => `<span>${k2}: <b>${fmt(v, dec)}</b></span>`).join('')}</div>
+      <div class="mut small">${fdate(bars[p.start].t)} → ${fdate(bars[Math.min(p.end, N - 1)].t)} · grafikte göstermek için dokun</div></li>`;
+  }).join('')}</ul>` : '<p class="mut">Bu zaman diliminde belirgin bir formasyon bulunamadı. Hassasiyeti “Yüksek” yapmayı deneyebilirsin.</p>';
+  document.querySelectorAll('.pats li').forEach(el => el.addEventListener('click', () => {
+    const p = pats[+el.dataset.k]; const pad = Math.max(10, Math.round((p.end - p.start) * 0.4));
+    mainChart.timeScale().setVisibleLogicalRange({ from: Math.max(0, p.start - pad), to: Math.min(N + 5, p.end + pad) });
+    $('#chartwrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+
+  const d = DATA[inst.id];
+  $('#src').innerHTML = d.src === 'embed' ? `Kaynak: <b>Yahoo Finance</b> (${SYM[inst.id]}) · ${d.bars.length.toLocaleString('tr-TR')} gün · son kapanış: ${fdate(d.bars[d.bars.length - 1].t)} · güncellendi: ${new Date(window.__EMBED.fetched).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}` : d.src === 'demo' ? `<span class="demo">DEMO VERİ</span> sentetik seri — gerçek fiyat değildir` : `Kaynak: <b>${esc(d.name)}</b> · ${d.bars.length.toLocaleString('tr-TR')} gün · son: ${fdate(d.bars[d.bars.length - 1].t)}`;
+  updateBanner();
+}
+
+function renderAux() {
+  AUX.forEach(ax => {
+    const A = getAnalysis(ax.id, state.tf), bars = A.bars, N = bars.length, i = N - 1;
+    const el = $('#aux-' + ax.id);
+    const ch = (bars[i].c / bars[i - 1].c - 1) * 100;
+    const ch20 = N > 21 ? (bars[i].c / bars[i - 20].c - 1) * 100 : null;
+    const t = A.trend;
+    const d = DATA[ax.id];
+    el.querySelector('.ah').innerHTML = `<div><b>${ax.name}</b><small>${ax.unit} · ${TF[state.tf].name}${d.src === 'demo' ? ' · <span class="demo">DEMO</span>' : ''}</small></div>
+      <div class="av"><strong>${fmt(bars[i].c, ax.dec)}</strong><span class="${ch >= 0 ? 'pos' : 'neg'}">${pct(ch)}</span></div>`;
+    el.querySelector('.af').innerHTML = `<span class="badge sm ${t.dir > 0 ? 'pos' : t.dir < 0 ? 'neg' : 'neu'}">${t.label}</span><span>20 bar: <b class="${ch20 >= 0 ? 'pos' : 'neg'}">${ch20 == null ? '—' : pct(ch20)}</b></span><span>RSI: <b>${fmt(A.rsi[i], 1)}</b></span><p class="mut small">${ax.note}</p>`;
+    const box = el.querySelector('.ac'); box.innerHTML = '';
+    const ch_ = LC.createChart(box, baseOpts(ax.dec, { handleScroll: false, handleScale: false, timeScale: { borderColor: '#223040', rightOffset: 2 } }));
+    charts.push(ch_);
+    const s = ch_.addAreaSeries({ lineColor: '#7fb3ff', topColor: 'rgba(74,163,255,.25)', bottomColor: 'rgba(74,163,255,0)', lineWidth: 1.5, priceLineVisible: false });
+    s.setData(bars.map(b => ({ time: b.t, value: b.c })));
+    ch_.addLineSeries(L(COL.w50, 1)).setData(seriesData(bars, A.w[50]));
+    ch_.addLineSeries(L(COL.w200, 1)).setData(seriesData(bars, A.w[200]));
+    ch_.timeScale().setVisibleLogicalRange({ from: Math.max(0, N - TF[state.tf].view), to: N + 2 });
+  });
+}
+
+function updateBanner() {
+  const demos = ALL.filter(x => DATA[x.id].src === 'demo').map(x => x.name);
+  const b = $('#banner');
+  if (!demos.length) { b.hidden = true; return; }
+  b.hidden = false;
+  b.innerHTML = `<b>Demo modu:</b> ${demos.length === ALL.length ? 'Tüm grafikler' : esc(demos.join(', '))} sentetik veriyle gösteriliyor — gerçek fiyat değildir. Gerçek analiz için <button class="link" data-open>CSV yükle</button>.`;
+  b.querySelector('[data-open]').onclick = openData;
+}
+
+/* ---------- kontroller ---------- */
+function renderTabs() {
+  $('#inst').innerHTML = INST.map(x => {
+    const bars = DATA[x.id].bars, n = bars.length, ch = (bars[n - 1].c / bars[n - 2].c - 1) * 100;
+    return `<button role="tab" aria-selected="${x.id === state.inst}" data-i="${x.id}"><span>${x.name}</span><small>${fmt(bars[n - 1].c, x.dec)} <em class="${ch >= 0 ? 'pos' : 'neg'}">${pct(ch)}</em></small>${fut(x.id) ? (() => { const f = fut(x.id), c2 = (f.price / f.prev - 1) * 100; return `<small class="ft">Vadeli ${fmt(f.price, 2)} <em class="${c2 >= 0 ? 'pos' : 'neg'}">${pct(c2)}</em></small>`; })() : ''}</button>`;
+  }).join('');
+  $('#tf').innerHTML = Object.entries(TF).map(([k, v]) => `<button role="tab" aria-selected="${k === state.tf}" data-t="${k}">${v.name}</button>`).join('');
+  document.querySelectorAll('#inst button').forEach(b => b.onclick = () => { state.inst = b.dataset.i; saveUI(); renderTabs(); renderMain(); });
+  document.querySelectorAll('#tf button').forEach(b => b.onclick = () => { state.tf = b.dataset.t; saveUI(); renderTabs(); renderMain(); });
+  document.querySelectorAll('#toggles input').forEach(inp => { inp.checked = !!state.show[inp.dataset.k]; });
+  $('#sens').value = state.sens;
+}
+document.querySelectorAll('#toggles input').forEach(inp => inp.addEventListener('change', () => { state.show[inp.dataset.k] = inp.checked; saveUI(); renderMain(); }));
+$('#sens').addEventListener('change', e => { state.sens = e.target.value; saveUI(); renderMain(); });
+
+/* ---------- veri yükleme ---------- */
+function openData() { renderDataRows(); $('#modal').hidden = false; }
+$('#btn-data').onclick = openData;
+$('#modal-close').onclick = () => { $('#modal').hidden = true; };
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#modal').hidden = true; });
+
+function renderDataRows() {
+  $('#drows').innerHTML = ALL.map(x => {
+    const d = DATA[x.id], n = d.bars.length;
+    const st = d.src === 'demo' ? '<span class="demo">DEMO</span>' : d.src === 'embed' ? `Yahoo Finance · ${n.toLocaleString('tr-TR')} gün · son: ${fdate(d.bars[n - 1].t)}` : `<span class="pos">✓</span> ${esc(d.name)} · ${n.toLocaleString('tr-TR')} gün · ${fdate(d.bars[0].t)} – ${fdate(d.bars[n - 1].t)}`;
+    return `<div class="drow" data-id="${x.id}">
+      <div class="dn"><b>${x.name}</b><small>${st}</small></div>
+      <div class="db"><label class="btn sm">Dosya seç<input type="file" accept=".csv,.txt,text/csv,text/plain" hidden></label>
+      <button class="btn sm ghost" data-paste>Yapıştır</button>${d.src === 'user' ? '<button class="btn sm ghost" data-reset>Yerleşik veriye dön</button>' : ''}</div>
+      <div class="dp" hidden><textarea rows="5" placeholder="CSV içeriğini buraya yapıştır (Tarih, Açılış, Yüksek, Düşük, Kapanış)"></textarea><button class="btn sm" data-apply>Uygula</button></div>
+      <div class="dmsg"></div></div>`;
+  }).join('');
+  document.querySelectorAll('.drow').forEach(row => {
+    const id = row.dataset.id, msg = row.querySelector('.dmsg');
+    const apply = (text, name) => {
+      try {
+        const bars = TA.parseCSV(text);
+        const ok = setUserData(id, bars, name);
+        Object.keys(cache).forEach(k => { if (k.startsWith(id)) delete cache[k]; });
+        renderDataRows(); renderTabs(); renderMain();
+        if (!ok) document.querySelector(`.drow[data-id="${id}"] .dmsg`).innerHTML = '<span class="warn">Yüklendi, ancak tarayıcı kalıcı kaydetmeye izin vermedi; sayfa yenilenince tekrar yüklemen gerekir.</span>';
+      } catch (e) { msg.innerHTML = `<span class="neg">Okunamadı: ${esc(e.message)}</span>`; }
+    };
+    row.querySelector('input[type=file]').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      const rd = new FileReader(); rd.onload = () => apply(rd.result, f.name); rd.readAsText(f);
+    });
+    row.querySelector('[data-paste]').onclick = () => { const p = row.querySelector('.dp'); p.hidden = !p.hidden; };
+    row.querySelector('[data-apply]').onclick = () => apply(row.querySelector('textarea').value, 'yapıştırılan veri');
+    const r = row.querySelector('[data-reset]');
+    if (r) r.onclick = () => { resetData(id); renderDataRows(); renderTabs(); renderMain(); };
+  });
+}
+
+renderTabs();
+renderMain();
+})();
+
+};
+(function () {
+  var src = [
+    'https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.1.3/lightweight-charts.standalone.production.js',
+    'https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js',
+    'https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js'
+  ];
+  var dataP = fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  function boot() { dataP.then(function (j) { window.__EMBED = j; window.__startApp(); }); }
+  function load(k) {
+    if (k >= src.length) { document.getElementById('err').hidden = false; return; }
+    var s = document.createElement('script');
+    s.src = src[k];
+    s.onload = function () { if (window.LightweightCharts) boot(); else load(k + 1); };
+    s.onerror = function () { load(k + 1); };
+    document.head.appendChild(s);
+  }
+  load(0);
+})();
+</script>
+</body>
+</html>
