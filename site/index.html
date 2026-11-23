@@ -909,6 +909,12 @@ function renderMain() {
   renderAux();
 }
 
+function staleNote() {
+  const E = window.__EMBED; if (!E || !E.fetched) return '';
+  const h = (Date.now() - new Date(E.fetched).getTime()) / 36e5;
+  return h > 3 ? ` <span class="warn">· veri ${h < 48 ? Math.round(h) + ' saat' : Math.round(h / 24) + ' gün'} önce güncellendi</span>` : '';
+}
+
 /* ---------- vadeli (seans öncesi/sonrası) ---------- */
 function fut(id) { const E = window.__EMBED; return E && E.futures && E.futures[id]; }
 function futLine(id) {
@@ -977,7 +983,7 @@ function renderPanels(inst, A) {
   }));
 
   const d = DATA[inst.id];
-  $('#src').innerHTML = d.src === 'embed' ? `Kaynak: <b>Yahoo Finance</b> (${SYM[inst.id]}) · ${d.bars.length.toLocaleString('tr-TR')} gün · son kapanış: ${fdate(d.bars[d.bars.length - 1].t)} · güncellendi: ${new Date(window.__EMBED.fetched).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}` : d.src === 'demo' ? `<span class="demo">DEMO VERİ</span> sentetik seri — gerçek fiyat değildir` : `Kaynak: <b>${esc(d.name)}</b> · ${d.bars.length.toLocaleString('tr-TR')} gün · son: ${fdate(d.bars[d.bars.length - 1].t)}`;
+  $('#src').innerHTML = d.src === 'embed' ? `Kaynak: <b>Yahoo Finance</b> (${SYM[inst.id]}) · ${d.bars.length.toLocaleString('tr-TR')} gün · son kapanış: ${fdate(d.bars[d.bars.length - 1].t)} · güncellendi: ${new Date(window.__EMBED.fetched).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}${staleNote()}` : d.src === 'demo' ? `<span class="demo">DEMO VERİ</span> sentetik seri — gerçek fiyat değildir` : `Kaynak: <b>${esc(d.name)}</b> · ${d.bars.length.toLocaleString('tr-TR')} gün · son: ${fdate(d.bars[d.bars.length - 1].t)}`;
   updateBanner();
 }
 
