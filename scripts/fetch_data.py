@@ -56,7 +56,11 @@ def intraday(sym, interval, rng):
         h, l = max(h, o, c), min(l, o, c)
         t = ts + TR_OFFSET
         out[t] = [t, round(o, 4), round(h, 4), round(l, 4), round(c, 4)]
-    return [out[k] for k in sorted(out)]
+    rows_ = [out[k] for k in sorted(out)]
+    # Yahoo seans kapanışında tek fiyatlık (O=H=L=C) ek bir bar ekliyor; at
+    while len(rows_) > 1 and rows_[-1][1] == rows_[-1][2] == rows_[-1][3] == rows_[-1][4]:
+        rows_.pop()
+    return rows_
 
 
 def main():
