@@ -132,6 +132,7 @@ footer{color:var(--mut);font-size:11.5px;margin:22px 0 8px;line-height:1.6}
   #legend{font-size:10.5px;left:8px;max-width:calc(100% - 70px)}
   .bar{flex-direction:column;align-items:stretch}
   #tf{display:grid;grid-template-columns:repeat(3,1fr)}
+  #tf button{padding:6px 4px}
 }
 </style>
 </head>
@@ -192,7 +193,7 @@ footer{color:var(--mut);font-size:11.5px;margin:22px 0 8px;line-height:1.6}
   </div>
 
   <footer>
-    Formasyonlar, trend ve destek/direnç seviyeleri ATR tabanlı zigzag tepe/dip noktalarından algoritmik olarak tahmin edilir; “Olası” etiketli olanlar henüz teyit edilmemiştir. Hedef seviyeleri klasik ölçüm kuralıyla (formasyon yüksekliği) hesaplanır. Haftalık ve aylık barlar günlük veriden oluşturulur; aylık WMA200 için yaklaşık 17 yıllık günlük veri gerekir. Bu sayfa yatırım tavsiyesi değildir.
+    Formasyonlar, trend ve destek/direnç seviyeleri ATR tabanlı zigzag tepe/dip noktalarından algoritmik olarak tahmin edilir; “Olası” etiketli olanlar henüz teyit edilmemiştir. Hedef seviyeleri klasik ölçüm kuralıyla (formasyon yüksekliği) hesaplanır. 2 ve 4 saatlik barlar 1 saatlik veriden, haftalık ve aylık barlar günlük veriden oluşturulur; 15 dakikalık veri son 60 günü, saatlik veri son 2 yılı kapsar; aylık WMA200 için yaklaşık 17 yıllık günlük veri gerekir. Bu sayfa yatırım tavsiyesi değildir.
   </footer>
 </div>
 
@@ -729,7 +730,21 @@ function demo(cfg, seed) {
   return out;
 }
 
-const API = { wma, rsi, atr, psar, zigzag, analyze, aggregate, parseCSV, demo, patterns, srLevels, trendInfo };
+/* Gün içi barları birleştir: her gün kendi içinde n'li gruplar (t: TSİ'ye kaydırılmış unix saniye) */
+function aggregateN(bars, n) {
+  if (n <= 1) return bars;
+  const out = []; let cur = null, day = null, cnt = 0;
+  for (const b of bars) {
+    const d = Math.floor(b.t / 86400);
+    if (!cur || d !== day || cnt >= n) { if (cur) out.push(cur); cur = { t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }; day = d; cnt = 0; }
+    else { cur.h = Math.max(cur.h, b.h); cur.l = Math.min(cur.l, b.l); cur.c = b.c; }
+    cnt++;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+const API = { aggregateN, wma, rsi, atr, psar, zigzag, analyze, aggregate, parseCSV, demo, patterns, srLevels, trendInfo };
 if (typeof module !== 'undefined') module.exports = API; else root.TA = API;
 })(this);
 
@@ -757,7 +772,12 @@ const AUX = [
 ];
 const ALL = [...INST, ...AUX];
 const SYM = { NDX: '^NDX', SPX: '^GSPC', DJI: '^DJI', XAU: 'GC=F altın vadeli', US10Y: '^TNX', DXY: 'DX-Y.NYB', BRENT: 'BZ=F' };
-const TF = { D: { name: 'Günlük', mult: 2.2, view: 260 }, W: { name: 'Haftalık', mult: 1.8, view: 260 }, M: { name: 'Aylık', mult: 1.4, view: 400 } };
+const TF = {
+  M15: { name: '15 dk', mult: 2.2, view: 300, src: 'm15', n: 1 },
+  H1: { name: '1 Saat', mult: 2.2, view: 300, src: 'h', n: 1 },
+  H2: { name: '2 Saat', mult: 2.2, view: 280, src: 'h', n: 2 },
+  H4: { name: '4 Saat', mult: 2, view: 260, src: 'h', n: 4 },
+  D: { name: 'Günlük', mult: 2.2, view: 260 }, W: { name: 'Haftalık', mult: 1.8, view: 260 }, M: { name: 'Aylık', mult: 1.4, view: 400 } };
 const SENS = { low: 1.4, mid: 1, high: 0.7 };
 const COL = { up: '#2bb673', down: '#ef5350', w5: '#f5c542', w20: '#4aa3ff', w50: '#c77dff', w200: '#ff8a3d', sar: '#e6e9ee', bull: '#2ee6c5', bear: '#ff5c9a', trap: '#f5a524', sup: '#2bb673', res: '#ef5350', grid: '#18212c', text: '#9aa7b6' };
 
@@ -800,10 +820,26 @@ function setUserData(id, bars, name) {
 function resetData(id) { store.del('pta.data.' + id); loadData(id); }
 
 const cache = {};
+/* gün içi veri (tembel yükleme) */
+const INTRA = {}; // src -> {data:{id:[[t,o,h,l,c]]}, fetched}
+const INTRA_FILE = { h: 'data_h.json', m15: 'data_15m.json' };
+const intraLoading = {};
+function loadIntra(src) {
+  if (INTRA[src]) return Promise.resolve(INTRA[src]);
+  if (!intraLoading[src]) intraLoading[src] = fetch(INTRA_FILE[src] + '?t=' + Date.now(), { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(j => { const d = {}; for (const k in j.data) d[k] = j.data[k].map(r => ({ t: r[0], o: r[1], h: r[2], l: r[3], c: r[4] })); return (INTRA[src] = { data: d, fetched: j.fetched }); })
+    .catch(e => { intraLoading[src] = null; throw e; });
+  return intraLoading[src];
+}
+const isIntra = tf => !!TF[tf].src;
+function hasBars(id, tf) { return !isIntra(tf) || (INTRA[TF[tf].src] && INTRA[TF[tf].src].data[id] && INTRA[TF[tf].src].data[id].length > 30); }
+
 function getAnalysis(id, tf) {
-  const key = id + tf + state.sens + (DATA[id].at || 'demo');
+  if (!hasBars(id, tf)) tf = 'D';
+  const key = id + tf + state.sens + (isIntra(tf) ? INTRA[TF[tf].src].fetched : (DATA[id].at || 'demo'));
   if (cache[key]) return cache[key];
-  const bars = TA.aggregate(DATA[id].bars, tf);
+  const bars = isIntra(tf) ? TA.aggregateN(INTRA[TF[tf].src].data[id], TF[tf].n) : TA.aggregate(DATA[id].bars, tf);
   const res = TA.analyze(bars, { mult: TF[tf].mult * SENS[state.sens], lookback: 220 });
   res.bars = bars;
   return (cache[key] = res);
@@ -813,7 +849,11 @@ function getAnalysis(id, tf) {
 const nf = {};
 const fmt = (v, d = 2) => v == null || !isFinite(v) ? '—' : (nf[d] || (nf[d] = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }))).format(v);
 const pct = v => (v >= 0 ? '+' : '') + fmt(v, 2) + '%';
-const fdate = t => { const [y, m, d] = t.split('-'); return `${d}.${m}.${y}`; };
+const p2 = n => String(n).padStart(2, '0');
+const fdate = t => {
+  if (typeof t === 'number') { const d = new Date(t * 1000); return `${p2(d.getUTCDate())}.${p2(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; }
+  const [y, m, d] = t.split('-'); return `${d}.${m}.${y}`;
+};
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
 /* ---------- grafikler ---------- */
@@ -824,7 +864,7 @@ function baseOpts(dec, extra) {
     layout: { background: { type: 'solid', color: 'transparent' }, textColor: COL.text, fontFamily: "'IBM Plex Mono', monospace", fontSize: 11 },
     grid: { vertLines: { color: COL.grid }, horzLines: { color: COL.grid } },
     rightPriceScale: { borderColor: '#223040' },
-    timeScale: { borderColor: '#223040', rightOffset: 6 },
+    timeScale: { borderColor: '#223040', rightOffset: 6, timeVisible: isIntra(state.tf), secondsVisible: false },
     crosshair: { mode: LC.CrosshairMode.Normal },
     localization: { locale: 'tr-TR', priceFormatter: p => fmt(p, dec) }
   }, extra || {});
@@ -983,7 +1023,7 @@ function renderPanels(inst, A) {
   }));
 
   const d = DATA[inst.id];
-  $('#src').innerHTML = d.src === 'embed' ? `Kaynak: <b>Yahoo Finance</b> (${SYM[inst.id]}) · ${d.bars.length.toLocaleString('tr-TR')} gün · son kapanış: ${fdate(d.bars[d.bars.length - 1].t)} · güncellendi: ${new Date(window.__EMBED.fetched).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}${staleNote()}` : d.src === 'demo' ? `<span class="demo">DEMO VERİ</span> sentetik seri — gerçek fiyat değildir` : `Kaynak: <b>${esc(d.name)}</b> · ${d.bars.length.toLocaleString('tr-TR')} gün · son: ${fdate(d.bars[d.bars.length - 1].t)}`;
+  $('#src').innerHTML = isIntra(state.tf) && hasBars(inst.id, state.tf) ? `Kaynak: <b>Yahoo Finance</b> (${SYM[inst.id]}) · ${TF[state.tf].name} · ${A.bars.length.toLocaleString('tr-TR')} bar · saatler TSİ · ${TF[state.tf].src === 'm15' ? 'son 60 gün' : 'son 2 yıl'} · güncellendi: ${new Date(INTRA[TF[state.tf].src].fetched).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}` : d.src === 'embed' ? `Kaynak: <b>Yahoo Finance</b> (${SYM[inst.id]}) · ${d.bars.length.toLocaleString('tr-TR')} gün · son kapanış: ${fdate(d.bars[d.bars.length - 1].t)} · güncellendi: ${new Date(window.__EMBED.fetched).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}${staleNote()}` : d.src === 'demo' ? `<span class="demo">DEMO VERİ</span> sentetik seri — gerçek fiyat değildir` : `Kaynak: <b>${esc(d.name)}</b> · ${d.bars.length.toLocaleString('tr-TR')} gün · son: ${fdate(d.bars[d.bars.length - 1].t)}`;
   updateBanner();
 }
 
@@ -999,7 +1039,7 @@ function renderAux() {
       <div class="av"><strong>${fmt(bars[i].c, ax.dec)}</strong><span class="${ch >= 0 ? 'pos' : 'neg'}">${pct(ch)}</span></div>`;
     el.querySelector('.af').innerHTML = `<span class="badge sm ${t.dir > 0 ? 'pos' : t.dir < 0 ? 'neg' : 'neu'}">${t.label}</span><span>20 bar: <b class="${ch20 >= 0 ? 'pos' : 'neg'}">${ch20 == null ? '—' : pct(ch20)}</b></span><span>RSI: <b>${fmt(A.rsi[i], 1)}</b></span><p class="mut small">${ax.note}</p>`;
     const box = el.querySelector('.ac'); box.innerHTML = '';
-    const ch_ = LC.createChart(box, baseOpts(ax.dec, { handleScroll: false, handleScale: false, timeScale: { borderColor: '#223040', rightOffset: 2 } }));
+    const ch_ = LC.createChart(box, baseOpts(ax.dec, { handleScroll: false, handleScale: false, timeScale: { borderColor: '#223040', rightOffset: 2, timeVisible: isIntra(state.tf), secondsVisible: false } }));
     charts.push(ch_);
     const s = ch_.addAreaSeries({ lineColor: '#7fb3ff', topColor: 'rgba(74,163,255,.25)', bottomColor: 'rgba(74,163,255,0)', lineWidth: 1.5, priceLineVisible: false });
     s.setData(bars.map(b => ({ time: b.t, value: b.c })));
@@ -1026,7 +1066,7 @@ function renderTabs() {
   }).join('');
   $('#tf').innerHTML = Object.entries(TF).map(([k, v]) => `<button role="tab" aria-selected="${k === state.tf}" data-t="${k}">${v.name}</button>`).join('');
   document.querySelectorAll('#inst button').forEach(b => b.onclick = () => { state.inst = b.dataset.i; saveUI(); renderTabs(); renderMain(); });
-  document.querySelectorAll('#tf button').forEach(b => b.onclick = () => { state.tf = b.dataset.t; saveUI(); renderTabs(); renderMain(); });
+  document.querySelectorAll('#tf button').forEach(b => b.onclick = () => { state.tf = b.dataset.t; saveUI(); renderTabs(); showTF(); });
   document.querySelectorAll('#toggles input').forEach(inp => { inp.checked = !!state.show[inp.dataset.k]; });
   $('#sens').value = state.sens;
 }
@@ -1072,8 +1112,19 @@ function renderDataRows() {
   });
 }
 
+function showTF() {
+  if (!isIntra(state.tf)) return renderMain();
+  const src = TF[state.tf].src;
+  if (INTRA[src]) return renderMain();
+  $('#src').innerHTML = `<span class="mut">${TF[state.tf].name} veriler yükleniyor…</span>`;
+  $('#legend').innerHTML = '';
+  const want = state.tf;
+  loadIntra(src).then(() => { if (state.tf === want) renderMain(); })
+    .catch(() => { $('#src').innerHTML = '<span class="neg">Gün içi veri yüklenemedi; günlük grafik gösteriliyor.</span>'; state.tf = 'D'; renderTabs(); renderMain(); });
+}
+if (!TF[state.tf]) state.tf = 'D';
 renderTabs();
-renderMain();
+showTF();
 })();
 
 };

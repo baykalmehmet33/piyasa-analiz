@@ -41,6 +41,24 @@ def rows(res):
     return sorted(out.values())
 
 
+TR_OFFSET = 3 * 3600  # grafik saatleri TSİ gösterilsin
+
+
+def intraday(sym, interval, rng):
+    res = fetch(sym, {"range": rng, "interval": interval, "includePrePost": "false"})
+    q = res["indicators"]["quote"][0]
+    out = {}
+    for i, ts in enumerate(res["timestamp"]):
+        c = q["close"][i]
+        if c is None:
+            continue
+        o, h, l = (q[k][i] if q[k][i] is not None else c for k in ("open", "high", "low"))
+        h, l = max(h, o, c), min(l, o, c)
+        t = ts + TR_OFFSET
+        out[t] = [t, round(o, 4), round(h, 4), round(l, 4), round(c, 4)]
+    return [out[k] for k in sorted(out)]
+
+
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else "site/data.json"
     try:
@@ -69,6 +87,24 @@ def main():
             print("HATA vadeli", k, e)
     if not data:
         sys.exit("Hiç veri alınamadı")
+    for fname, interval, rng in (("data_h.json", "60m", "730d"), ("data_15m.json", "15m", "60d")):
+        ipath = path.replace("data.json", fname)
+        try:
+            iold = json.load(open(ipath))["data"]
+        except Exception:
+            iold = {}
+        idata = {}
+        for k, s in SYMBOLS.items():
+            try:
+                idata[k] = intraday(s, interval, rng)
+                print(interval, k, len(idata[k]), idata[k][-1])
+            except Exception as e:
+                print("HATA", interval, k, e)
+                if k in iold:
+                    idata[k] = iold[k]
+        if idata:
+            json.dump({"fetched": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "tz": "Europe/Istanbul",
+                       "interval": interval, "data": idata}, open(ipath, "w"), separators=(",", ":"))
     json.dump({"source": "Yahoo Finance", "fetched": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
                "failed": failed, "futures": futures, "data": data}, open(path, "w"), separators=(",", ":"))
 
